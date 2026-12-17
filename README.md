@@ -6,6 +6,8 @@ A student submits a short written assignment and gets structured feedback in sec
 
 The AI work runs **asynchronously**. Django saves the submission and responds right away, Kafka carries the job to a separate AI worker, and the result flows back the same way. A slow or failing LLM never blocks the web app.
 
+> 🚧 **Status:** in active development (December 2026). The design below is the plan, code for the backend, frontend and AI worker is being added now.
+
 ## Features
 
 **For students**
