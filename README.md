@@ -1,4 +1,4 @@
-# AI Feedback Coach
+# AI Feedback Coac
 
 **Rubric-based AI writing feedback for students, built as event-driven microservices.**
 
