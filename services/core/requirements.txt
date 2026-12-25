@@ -1,7 +1,6 @@
-asgiref==3.14.0
-django==5.2.20
-django-cors-headers==4.9.0
+Django==5.2.20
 djangorestframework==3.18.3
 djangorestframework-simplejwt==5.5.1
-pyjwt==2.15.1
-sqlparse==0.6.1
+django-cors-headers==4.9.0
+psycopg[binary]==3.3.11
+confluent-kafka==2.16.2
