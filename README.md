@@ -36,13 +36,22 @@ The AI work runs **asynchronously**. Django saves the submission and responds ri
 
 ## Screenshots
 
-| Log in | Student: assignment and rubric |
+**AI feedback for a student:** a score and comment for each rubric criterion, strengths and next steps (Gemini).
+
+![Feedback result](docs/screenshots/feedback-result.png)
+
+| While the AI works (async, page updates itself) | Instructor results: criteria weakest first |
 |---|---|
-| ![Login page](docs/screenshots/login.png) | ![Student assignment page](docs/screenshots/student-assignment.png) |
+| ![Generating feedback](docs/screenshots/generating-feedback.png) | ![Instructor results](docs/screenshots/instructor-results.png) |
+| **Student: assignment and rubric** | **Instructor: assignments and rubric builder** |
+| ![Student assignment page](docs/screenshots/student-assignment.png) | ![Instructor dashboard](docs/screenshots/instructor-dashboard.png) |
 
-**Instructor dashboard:** assignments and the form for creating a new one with a custom rubric.
+<details>
+<summary>Login page</summary>
 
-![Instructor dashboard](docs/screenshots/instructor-dashboard.png)
+![Login page](docs/screenshots/login.png)
+
+</details>
 
 ---
 
