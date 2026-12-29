@@ -34,6 +34,8 @@ The AI work runs **asynchronously**. Django saves the submission and responds ri
 
 ## Architecture
 
+![AI Feedback Coach architecture](docs/architecture.png)
+
 ```mermaid
 flowchart LR
     UI["React + TypeScript + Tailwind<br/>(student and instructor UI)"]
