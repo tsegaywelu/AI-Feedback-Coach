@@ -136,7 +136,13 @@ SIMPLE_JWT = {
 }
 
 # The React dev server runs on another port, so the browser needs CORS permission.
-CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+if DEBUG:
+    # Local development only: also allow the dev server when it's opened through this
+    # machine's private network IP (e.g. http://10.0.231.43:5173), which changes per Wi-Fi.
+    CORS_ALLOWED_ORIGIN_REGEXES = [
+        r"^http://(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):5173$",
+    ]
 
 # --- Kafka ----------------------------------------------------------------------
 KAFKA_ENABLED = env_bool("KAFKA_ENABLED", True)

@@ -8,7 +8,7 @@ A student submits a short written assignment and gets structured feedback in sec
 
 The AI work runs **asynchronously**. Django saves the submission and responds right away, Kafka carries the job to a separate AI worker, and the result flows back the same way. A slow or failing LLM never blocks the web app.
 
-> **Status:** working end to end with Docker Compose (Django API, React frontend, Kafka, AI worker with Gemini), 51 automated tests running in GitHub Actions. Screenshots coming soon.
+> **Status:** working end to end with Docker Compose (Django API, React frontend, Kafka, AI worker with Gemini), 51 automated tests running in GitHub Actions.
 
 ## Features
 
@@ -31,6 +31,18 @@ The AI work runs **asynchronously**. Django saves the submission and responds ri
 - Idempotent consumers, retries with exponential backoff, and failure events
 - Accessible UI: labelled forms, keyboard focus styles, screen-reader status announcements
 - Automated tests for both services and a GitHub Actions CI pipeline
+
+---
+
+## Screenshots
+
+| Log in | Student: assignment and rubric |
+|---|---|
+| ![Login page](docs/screenshots/login.png) | ![Student assignment page](docs/screenshots/student-assignment.png) |
+
+**Instructor dashboard:** assignments and the form for creating a new one with a custom rubric.
+
+![Instructor dashboard](docs/screenshots/instructor-dashboard.png)
 
 ---
 
