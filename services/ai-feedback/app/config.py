@@ -10,7 +10,7 @@ class Settings:
     kafka_group_id: str = "ai-feedback"
     llm_provider: str = "mock"  # mock, gemini or groq
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
     llm_timeout_seconds: float = 30.0

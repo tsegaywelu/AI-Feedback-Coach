@@ -1,0 +1,128 @@
+# Starts the whole system: docker compose up --build
+#
+# postgres -> kafka -> kafka-init (creates topics) -> core-api -> core-consumer
+#                                                  -> ai-feedback
+#                                                  -> frontend
+
+x-core-env: &core-env
+  DJANGO_DEBUG: "1"
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: feedback_coach
+  POSTGRES_USER: feedback_coach
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-feedback_coach}
+  KAFKA_ENABLED: "1"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: feedback_coach
+      POSTGRES_USER: feedback_coach
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-feedback_coach}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U feedback_coach -d feedback_coach"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      # Single node in KRaft mode: one process is both broker and controller (no ZooKeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false" # topics are created on purpose by kafka-init
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for topic in submission.created feedback.completed feedback.failed; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$topic" --partitions 3 --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+    restart: "no"
+
+  core-api:
+    build: ./services/core
+    environment: *core-env
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py seed_demo &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  core-consumer:
+    build: ./services/core
+    environment: *core-env
+    command: ["python", "manage.py", "consume_feedback"]
+    depends_on:
+      core-api:
+        condition: service_healthy # wait until migrations have run
+    restart: unless-stopped # if it crashes, it restarts and re-reads uncommitted messages
+
+  ai-feedback:
+    build: ./services/ai-feedback
+    # Only this service gets the LLM API keys from .env.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000/api # the browser runs on your machine, so it uses localhost
+    ports:
+      - "5173:5173"
+    depends_on:
+      - core-api
+
+volumes:
+  postgres-data:
+  kafka-data:

@@ -1,12 +1,14 @@
 # AI Feedback Coach
 
+[![CI](https://github.com/tsegaywelu/ai-feedback-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/tsegaywelu/ai-feedback-coach/actions/workflows/ci.yml)
+
 **Rubric-based AI writing feedback for students, built as event-driven microservices.**
 
 A student submits a short written assignment and gets structured feedback in seconds: a score for each rubric criterion, strengths, and concrete next steps. Instructors see a dashboard of class results that shows which rubric criteria students struggle with most.
 
 The AI work runs **asynchronously**. Django saves the submission and responds right away, Kafka carries the job to a separate AI worker, and the result flows back the same way. A slow or failing LLM never blocks the web app.
 
-> 🚧 **Status:** in active development (December 2026). The design below is the plan, code for the backend, frontend and AI worker is being added now.
+> **Status:** working end to end with Docker Compose (Django API, React frontend, Kafka, AI worker with Gemini), 51 automated tests running in GitHub Actions. Screenshots coming soon.
 
 ## Features
 
@@ -35,27 +37,6 @@ The AI work runs **asynchronously**. Django saves the submission and responds ri
 ## Architecture
 
 ![AI Feedback Coach architecture](docs/architecture.png)
-
-```mermaid
-flowchart LR
-    UI["React + TypeScript + Tailwind<br/>(student and instructor UI)"]
-    CORE["core-service<br/>Django REST Framework<br/>auth · assignments · submissions"]
-    CONSUMER["core-consumer<br/>(same codebase,<br/>separate process)"]
-    DB[("PostgreSQL<br/>(AWS RDS in production)")]
-    K{{"Apache Kafka"}}
-    AI["ai-feedback-service<br/>Python worker"]
-    LLM["LLM API<br/>Gemini / Groq / mock"]
-
-    UI -- "REST + JWT" --> CORE
-    UI -. "polls status" .-> CORE
-    CORE --> DB
-    CORE -- "submission.created" --> K
-    K -- "submission.created" --> AI
-    AI --> LLM
-    AI -- "feedback.completed /<br/>feedback.failed" --> K
-    K --> CONSUMER
-    CONSUMER --> DB
-```
 
 ### Request flow
 
@@ -167,9 +148,12 @@ All demo users have the password **`demo1234`**.
 Set these in `.env`, then restart the worker with `docker compose up -d ai-feedback`:
 
 ```bash
-LLM_PROVIDER=gemini      # or u can use: groq, mock
+LLM_PROVIDER=gemini      # or: groq, mock
 GEMINI_API_KEY=your-key
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
+
+The worker logs which provider and model it started with: `docker compose logs ai-feedback | head`.
 
 ### Watching the events
 
@@ -260,15 +244,19 @@ ai-feedback-coach/
 docker compose exec core-api python manage.py test
 docker compose run --rm ai-feedback pytest -q
 
-# Or locally (core tests use SQLite, no Kafka needed)
-cd services/core && pip install -r requirements.txt
-KAFKA_ENABLED=0 python manage.py makemigrations accounts learning
-KAFKA_ENABLED=0 python manage.py test
+# Or locally with Python 3.12 (core tests use SQLite, no Kafka needed)
+cd services/core
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+KAFKA_ENABLED=0 python manage.py test        # 30 tests
 
-cd services/ai-feedback && pip install -r requirements.txt && pytest -q
+cd ../ai-feedback
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q                                    # 21 tests, no API key needed
 ```
 
-Test coverage includes: role permissions, input validation, the event published on submit, Kafka-down handling, retries, duplicate and stale event handling, instructor statistics, LLM output validation and clamping, retry/backoff logic and prompt-injection delimiters.
+Test coverage includes: role permissions, input validation, the event published on submit, Kafka-down handling, retries, duplicate and stale event handling, instructor statistics, LLM output validation and clamping, retry/backoff logic, prompt-injection delimiters, and Gemini/Groq response parsing (with a mocked HTTP transport).
 
 ---
 
@@ -294,8 +282,7 @@ Test coverage includes: role permissions, input validation, the event published 
 
 ## Author
 
-**Tsegay Gebrezgi** · M.S. Data Science, Arizona State University
-[LinkedIn](https://www.linkedin.com/in/tsegay-gebrezgi-a78485184/)
- · [GitHub](https://github.com/tsegaywelu) · 
+**Tsegay Gebrezgi** · M.S. Data Science, Arizona State University  
+[LinkedIn](https://www.linkedin.com/in/tsegay-gebrezgi-a78485184/) · [GitHub](https://github.com/tsegaywelu)
 
 
