@@ -10,6 +10,10 @@ The AI work runs **asynchronously**. Django saves the submission and responds ri
 
 > **Status:** working end to end with Docker Compose (Django API, React frontend, Kafka, AI worker with Gemini), 51 automated tests running in GitHub Actions.
 
+## Why I built this
+
+Students often wait days for feedback on their writing, and instructors with large classes rarely have time to comment on every rubric point. I wanted to see how AI could help with that: give students a first round of rubric-based feedback in seconds, and show instructors where the class needs the most help. I also wanted to learn how to add AI to a real application safely, not just call an API. Building this taught me how to keep a web app fast when the AI is slow or down, and why LLM output has to be checked before anyone trusts it.
+
 ## Features
 
 **For students**
